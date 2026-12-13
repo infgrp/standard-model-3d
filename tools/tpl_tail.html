@@ -1,0 +1,108 @@
+
+// ═════════════════════════ 공용 화면(탭·시간 막대·설명판) ═════════════════════════
+const TL = { t: 0, dur: 10, playing: false, speed: 1 };
+let tabK = Object.keys(TABS)[0], tab = TABS[tabK];
+function stageIdx(t) { const st = tab.stages; for (let i = st.length - 1; i >= 0; i--) if (t >= st[i].t0) return i; return 0; }
+function setPlay(p) { TL.playing = p; $("play").textContent = p ? "❚❚ 멈춤" : "▶ 재생"; }
+$("play").onclick = () => { if (!TL.playing && TL.t >= TL.dur - 1e-3) TL.t = 0; setPlay(!TL.playing); };
+$("restart").onclick = () => { TL.t = 0; setPlay(true); };
+$("scrub").oninput = (e) => { TL.t = +e.target.value * TL.dur; };
+$("speed").onchange = (e) => { TL.speed = +e.target.value; };
+$("lbl").onclick = (e) => { showTags = !showTags; e.currentTarget.classList.toggle("on", showTags); };
+function jump(i) { const st = tab.stages; i = Math.max(0, Math.min(st.length - 1, i)); TL.t = st[i].t0 + 0.02; }
+addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  if (e.code === "Space") { e.preventDefault(); $("play").click(); }
+  if (e.code === "ArrowRight") { e.preventDefault(); jump(stageIdx(TL.t) + 1); }
+  if (e.code === "ArrowLeft") { e.preventDefault(); const i = stageIdx(TL.t); jump(TL.t - tab.stages[i].t0 > 0.6 ? i : i - 1); }
+});
+const tabsEl = $("tabs");
+Object.entries(TABS).forEach(([k, o]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = o.name; b.dataset.k = k; b.onclick = () => openTab(k); tabsEl.appendChild(b); });
+function resetScene() {
+  clearTags(); if (glow) { glow.dispose(); glow = null; }
+  for (const m of scene.meshes.slice()) m.dispose(); for (const n of scene.transformNodes.slice()) n.dispose();
+}
+function rebuild() {
+  resetScene();
+  if (!tab.noGlow) { glow = new B.GlowLayer("glow", scene, { blurKernelSize: 40 }); glow.intensity = 0.9; }
+  tab.build(); TL.dur = tab.dur;
+}
+function openTab(k, keepT) {
+  tabK = k; tab = TABS[k]; [...tabsEl.children].forEach((b) => b.classList.toggle("on", b.dataset.k === k));
+  rebuild(); TL.t = keepT ? Math.min(TL.t, TL.dur) : 0; setPlay(!keepT); lastStage = -1; setCam(tab.cam);
+  $("meter").style.display = tab.meter ? "block" : "none"; $("time").textContent = "";
+  buildPanel();
+  try { history.replaceState(null, "", "#" + k); } catch (e) { /* 무시 */ }
+}
+function stagesCard() { return `<section class="card"><h3>단계 (누르면 그 단계로)</h3><div id="stages">${tab.stages.map((s, i) => `<button type="button" data-i="${i}"><span>${i + 1}</span>${s.n}</button>`).join("")}</div></section>`; }
+const selCard = `<section class="card"><h3>누른 것</h3><div id="sel">3D 화면에서 구조를 눌러 보세요.</div></section>`;
+function buildPanel() {
+  $("panel").innerHTML = tab.panel();
+  $("panel").querySelectorAll("#stages button").forEach((b) => (b.onclick = () => jump(+b.dataset.i)));
+  if (tab.bind) tab.bind();
+  lastStage = -1; lastT = -1;
+}
+// 그래프
+function axes(g, W, H, L, R, T, Bm, x0, x1, y0, y1, xt, yt, xlab, dash) {
+  const X = (x) => L + ((R - L) * (x - x0)) / (x1 - x0), Y = (y) => Bm - ((Bm - T) * (y - y0)) / (y1 - y0);
+  g.font = "21px 'Noto Sans KR', sans-serif"; g.lineWidth = 1; g.textAlign = "right";
+  for (const y of yt) { const yy = typeof y === "object" ? y[0] : y; g.strokeStyle = yy === dash ? "rgba(127,231,255,.35)" : "rgba(255,255,255,.1)"; g.setLineDash(yy === dash ? [8, 6] : []); g.beginPath(); g.moveTo(L, Y(yy)); g.lineTo(R, Y(yy)); g.stroke(); g.fillStyle = "#7c8ea4"; g.fillText(typeof y === "object" ? y[1] : String(y), L - 8, Y(yy) + 7); }
+  g.setLineDash([]); g.textAlign = "center";
+  for (const x of xt) { g.fillStyle = "#7c8ea4"; g.fillText(typeof x === "object" ? x[1] : String(x), X(typeof x === "object" ? x[0] : x), Bm + 28); }
+  g.strokeStyle = "#a9b9cc"; g.beginPath(); g.moveTo(L, T); g.lineTo(L, Bm); g.lineTo(R, Bm); g.stroke();
+  if (xlab) { g.textAlign = "right"; g.fillStyle = "#7c8ea4"; g.fillText(xlab, R, Bm + 56); }
+  g.textAlign = "left"; return { X, Y };
+}
+function curve(g, f, x0, x1, X, Y, col, lw = 4, n = 300) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); for (let i = 0; i <= n; i++) { const x = x0 + ((x1 - x0) * i) / n; i ? g.lineTo(X(x), Y(f(x))) : g.moveTo(X(x), Y(f(x))); } g.stroke(); }
+function nowLine(g, a, t, T, Bm) { g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 2; g.beginPath(); g.moveTo(a.X(t), T); g.lineTo(a.X(t), Bm); g.stroke(); }
+let lastStage = -1, lastT = -1;
+function updateUI(t) {
+  const st = tab.stages, i = stageIdx(t);
+  if (tab.cap) $("cap").innerHTML = tab.cap(t, i);
+  if (i !== lastStage) {
+    if (!tab.cap) $("cap").innerHTML = `<span class="st">${i + 1}. ${st[i].n}</span>${st[i].d}`;
+    lastStage = i; $("panel").querySelectorAll("#stages button").forEach((b) => b.classList.toggle("on", +b.dataset.i === i));
+    if (tab.onStage) tab.onStage(i);
+  }
+  if (tab.meter) { const m = tab.meter(t); $("meterL").textContent = m[0]; $("meterV").textContent = m[1]; }
+  if (tab.ui) tab.ui(t, i);
+  if (tab.graph) tab.graph(t, i);
+}
+scene.onPointerObservable.add((pi) => {
+  if (pi.type !== B.PointerEventTypes.POINTERTAP) return;
+  const h = scene.pick(scene.pointerX, scene.pointerY, (m) => m.isVisible && m.isEnabled() && !!(m.metadata && m.metadata.info));
+  if (h && h.hit && $("sel")) $("sel").innerHTML = h.pickedMesh.metadata.info;
+});
+engine.runRenderLoop(() => {
+  const dt = Math.min(engine.getDeltaTime() / 1000, 0.05); stepCam(dt);
+  if (TL.playing) { TL.t = Math.min(TL.dur, TL.t + dt * TL.speed); if (TL.t >= TL.dur) setPlay(false); }
+  $("scrub").value = TL.t / TL.dur; $("time").textContent = TL.t.toFixed(1) + " " + tab.unit;
+  tab.update(TL.t, dt); if (TL.t !== lastT) { updateUI(TL.t); lastT = TL.t; }
+  scene.render(); placeTags();
+});
+addEventListener("resize", () => engine.resize());
+const h0 = location.hash.slice(1);
+openTab(TABS[h0] ? h0 : tabK);
+</script>
+<script id="gallery-back">(function(){try{
+var emb=window.top!==window,K="fromGallery",q=new URLSearchParams(location.search),r=document.referrer||"";
+if(!emb&&(q.has("from")||/science-3d-gallery/.test(r))){try{sessionStorage.setItem(K,"1")}catch(e){}}
+var on=emb;if(!emb){try{on=sessionStorage.getItem(K)==="1"}catch(e){on=q.has("from")||/science-3d-gallery/.test(r)}}
+if(!on)return;
+var s=location.pathname.split("/").filter(Boolean)[0]||location.hostname.split(".")[0],a;
+function fs(){return document.fullscreenElement||document.webkitFullscreenElement||null}
+function place(){if(!a)return;var f=fs(),host=(f&&f.appendChild&&!/^(CANVAS|VIDEO|IMG)$/.test(f.tagName))?f:document.body;
+if(a.parentNode!==host)host.appendChild(a);a.style.display=(emb&&!f)?"none":"";}
+function add(){if(document.getElementById("galleryBackBtn"))return;a=document.createElement("a");a.id="galleryBackBtn";
+a.href="https://infgrp.github.io/science-3d-gallery/#"+s;a.textContent="← 복도로 나가기";
+a.style.cssText="position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:2147483647;padding:9px 18px;border-radius:999px;font:700 14px 'Noto Sans KR',system-ui,sans-serif;color:#0a0d1c;background:#ffb35c;text-decoration:none;box-shadow:0 6px 22px rgba(0,0,0,.5);opacity:.92";
+a.addEventListener("click",function(e){var f=fs();
+if(emb){e.preventDefault();try{if(f)(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(x){}
+try{parent.postMessage({type:"gallery-close-lab"},"*")}catch(x){}}
+else if(f){try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(x){}}});
+place();}
+document.addEventListener("fullscreenchange",place);document.addEventListener("webkitfullscreenchange",place);
+if(document.body)add();else document.addEventListener("DOMContentLoaded",add);
+}catch(e){}})();</script>
+</body>
+</html>

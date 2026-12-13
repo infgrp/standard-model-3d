@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14243a">
+<title>레이저의 원리 실험실</title>
+<meta name="description" content="흡수·자발 방출·유도 방출, 밀도 반전과 펌핑, 메이먼의 루비 레이저와 공진기, 레이저 빛의 단색성·결맞음·지향성·세기, 펌핑과 거울을 바꿔 직접 켜 보는 레이저까지 3D로 살펴보는 고등학교 물리 실험실">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔴</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/babylonjs@9.38.1/babylon.js"></script>
+<style>
+:root { --bg1: #24405e; --bg2: #0b1522; --panel: rgba(14, 26, 44, 0.9); --line: rgba(160, 200, 255, 0.2);
+  --ink: #eef4fb; --sub: #a9b9cc; --dim: #7c8ea4; --acc: #7fe7ff; --na: #ffd24a; --k: #b58cff; --ca: #66e09a; --a: #ff9a5a; --b: #7cc4ff; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg2); color: var(--ink); font-family: "Noto Sans KR", system-ui, sans-serif; overflow: hidden; }
+button, select { font: inherit; color: inherit; cursor: pointer; }
+.top { height: 56px; display: flex; align-items: center; gap: 18px; padding: 0 16px; background: linear-gradient(90deg, #13233a, #1a3150); border-bottom: 1px solid var(--line); }
+.top h1 { margin: 0; font-size: 19px; white-space: nowrap; }
+.top h1 small { font-weight: 400; color: var(--sub); font-size: 12px; margin-left: 6px; }
+#tabs { display: flex; gap: 6px; overflow-x: auto; }
+#tabs button { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.04); font-size: 14px; white-space: nowrap; }
+#tabs button.on { background: var(--acc); color: #04222a; border-color: transparent; font-weight: 700; }
+main { position: absolute; top: 56px; left: 0; right: 0; bottom: 0; display: flex; }
+#stage { position: relative; flex: 1; min-width: 0; background: radial-gradient(ellipse at 50% 40%, var(--bg1) 0%, #172b45 50%, var(--bg2) 100%); }
+#c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+#tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.tag { position: absolute; left: 0; top: 0; padding: 2px 8px; border-radius: 8px; font-size: 13px; white-space: nowrap;
+  background: rgba(8, 16, 30, .76); border: 1px solid rgba(255,255,255,.18); color: #fff; }
+.tag.big { font-size: 15px; font-weight: 700; padding: 4px 10px; }
+.tag.dim { background: rgba(8,16,30,.55); color: var(--sub); }
+.tag.hot { background: var(--acc); color: #04222a; font-weight: 700; border: 0; }
+.tag.na { background: var(--na); color: #2a1e00; font-weight: 700; border: 0; }
+.tag.k { background: var(--k); color: #1c0a3a; font-weight: 700; border: 0; }
+.tag.val { font-variant-numeric: tabular-nums; font-size: 12.5px; padding: 1px 6px; }
+#cap { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: min(800px, 92%); text-align: center;
+  padding: 9px 16px; border-radius: 14px; background: rgba(8,16,30,.8); border: 1px solid var(--line); font-size: 15px; line-height: 1.55; }
+#cap b { color: var(--acc); }
+#cap .st { display: block; font-size: 17px; font-weight: 700; color: var(--acc); margin-bottom: 2px; }
+#meter { position: absolute; right: 14px; top: 120px; padding: 8px 12px; border-radius: 12px; background: rgba(8,16,30,.82); border: 1px solid var(--line);
+  font-size: 13px; color: var(--sub); text-align: center; display: none; }
+#meter b { display: block; font-size: 24px; color: #fff; font-variant-numeric: tabular-nums; }
+#tl { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px; border-radius: 999px; background: rgba(8,16,30,.85); border: 1px solid var(--line); width: min(760px, 94%); }
+#tl button { border: 1px solid var(--line); background: rgba(255,255,255,.06); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
+#tl button.on { border-color: var(--acc); }
+#tl #play { background: var(--acc); color: #04222a; font-weight: 700; border: 0; min-width: 74px; }
+#tl input[type=range] { flex: 1; accent-color: var(--acc); }
+#tl select { background: #13233a; border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; }
+#tl .t { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--sub); min-width: 58px; text-align: right; }
+.hint { position: absolute; left: 0; right: 0; bottom: 8px; margin: 0; text-align: center; font-size: 12px; color: var(--dim); pointer-events: none; }
+#panel { width: 410px; flex: none; overflow-y: auto; padding: 12px; background: #0d1828; border-left: 1px solid var(--line); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 13px 15px; margin-bottom: 10px; }
+.card h2 { margin: 0 0 4px; font-size: 19px; }
+.card h3 { margin: 0 0 8px; font-size: 14px; color: var(--acc); }
+.card p { margin: 6px 0; font-size: 14px; line-height: 1.65; color: var(--sub); }
+.card p b, .card li b, .card td b { color: var(--ink); }
+.card ul { margin: 6px 0; padding-left: 18px; font-size: 14px; line-height: 1.65; color: var(--sub); }
+.opts { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; align-items: center; }
+.opts .lab { font-size: 13px; color: var(--sub); min-width: 112px; }
+.opts button { padding: 6px 11px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.05); font-size: 13px; }
+.opts button.on { background: rgba(127,231,255,.18); border-color: var(--acc); }
+#stages { display: flex; flex-direction: column; gap: 4px; }
+#stages button { text-align: left; padding: 6px 10px; border-radius: 9px; border: 1px solid transparent; background: rgba(255,255,255,.03); font-size: 13.5px; color: var(--sub); display: flex; gap: 8px; }
+#stages button span { color: var(--dim); font-variant-numeric: tabular-nums; min-width: 18px; }
+#stages button.on { border-color: var(--acc); background: rgba(127,231,255,.12); color: var(--ink); font-weight: 700; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.stats div { background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 10px; padding: 6px 4px; text-align: center; }
+.stats small { display: block; font-size: 11.5px; color: var(--dim); }
+.stats b { font-size: 16px; }
+canvas.gr { width: 100%; display: block; }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 13px; color: var(--sub); }
+table.cmp th, table.cmp td { border-bottom: 1px solid var(--line); padding: 5px 4px; text-align: left; vertical-align: top; }
+table.cmp th { color: var(--ink); font-weight: 500; }
+table.pt td, table.pt th { text-align: center; font-variant-numeric: tabular-nums; }
+table.pt td.a { color: var(--a); font-weight: 700; } table.pt td.b { color: var(--b); font-weight: 700; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12.5px; color: var(--sub); margin-top: 6px; }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+.scale { height: 12px; border-radius: 6px; margin-top: 8px; background: linear-gradient(90deg, #2e4dff, #5273d8 9%, #4cd9ff 23%, #ffd84d 64%, #ff5a4a); }
+.scale + .sl { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--dim); margin-top: 2px; }
+#sel { font-size: 14px; line-height: 1.65; color: var(--sub); }
+#sel b { color: var(--ink); }
+table.cmp tr.hl td, table.cmp tr.hl th { background: rgba(127,231,255,.13); color: var(--ink); }
+details.fact { border-top: 1px solid var(--line); padding: 6px 0; font-size: 13.5px; color: var(--sub); line-height: 1.65; }
+details.fact summary { cursor: pointer; color: var(--ink); font-weight: 500; list-style: none; }
+details.fact summary::-webkit-details-marker { display: none; }
+details.fact summary::before { content: "▸ "; color: var(--acc); }
+details.fact[open] summary::before { content: "▾ "; }
+details.fact p { margin: 4px 0 2px 14px; }
+.eq { margin: 6px 0; padding: 4px 10px; border-radius: 10px; background: rgba(255,255,255,.04); color: var(--ink); overflow-x: auto; }
+.eq small { display: block; color: var(--dim); font-size: 12px; margin: -4px 0 4px; }
+.katex { font-size: 1.04em; }
+#cap .katex { color: #fff; }
+.man { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin: 6px 0; font-size: 13px; color: var(--sub); }
+.man button { padding: 4px 10px; border-radius: 9px; border: 1px solid var(--line); background: rgba(255,255,255,.05); font-size: 13px; }
+.man button.on { background: rgba(127,231,255,.2); border-color: var(--acc); color: var(--ink); }
+.man input[type=range] { flex: 1; accent-color: var(--acc); }
+.spec { height: 10px; border-radius: 5px; margin: 0 0 0 69px; background: linear-gradient(90deg, #4a2a7a 0%, #7a4cff 36%, #3d5bff 48%, #00c8ff 58%, #00ff7a 62%, #d8ff00 76%, #ffb000 82%, #ff3020 90%, #a01810 100%); }
+.spec + .sl { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--dim); margin: 2px 0 4px 69px; }
+table.cmp th { white-space: nowrap; }
+#recTab { margin-top: 8px; }
+@media (max-width: 860px) {
+  main { flex-direction: column; } #stage { flex: none; height: 60vh; }
+  #panel { width: 100%; flex: 1; border-left: 0; border-top: 1px solid var(--line); }
+  .top h1 small { display: none; } #tl { bottom: 30px; gap: 5px; padding: 6px 8px; } #tl .t { display: none; }
+  #cap { font-size: 13px; } #meter { top: auto; bottom: 90px; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>🔴 레이저의 원리 실험실<small>고등학교 물리 · 빛과 물질</small></h1>
+  <nav id="tabs" aria-label="실험 고르기"></nav>
+</header>
+<main>
+  <section id="stage" aria-label="3차원 장면">
+    <canvas id="c" aria-label="원자의 에너지 준위, 루비 레이저 공진기, 레이저 빛의 3차원 애니메이션. 드래그하여 돌리고 휠로 확대합니다."></canvas>
+    <div id="tags" aria-hidden="true"></div>
+    <div id="cap" aria-live="polite"></div>
+    <div id="meter"><span id="meterL"></span><b id="meterV"></b></div>
+    <div id="tl">
+      <button id="play" type="button">▶ 재생</button>
+      <button id="restart" type="button" title="처음부터">⟲</button>
+      <input id="scrub" type="range" min="0" max="1" step="0.0005" value="0" aria-label="시간">
+      <span class="t" id="time">0.0 s</span>
+      <select id="speed" aria-label="속도"><option value="0.25">×0.25</option><option value="0.5">×0.5</option><option value="1" selected>×1</option><option value="2">×2</option></select>
+      <button id="lbl" type="button" class="on" title="이름표 켜기·끄기">이름표</button>
+    </div>
+    <p class="hint" id="hint">왼쪽 드래그: 회전 · 휠: 확대 · 오른쪽 드래그: 이동 · 구조를 누르면 설명 · 스페이스: 재생/멈춤 · ←/→: 이전·다음 단계</p>
+  </section>
+  <aside id="panel" aria-label="설명과 조작"></aside>
+</main>
+
+<script>
+"use strict";
+const B = BABYLON, V = B.Vector3, C3 = B.Color3;
+const $ = (id) => document.getElementById(id);
+const canvas = $("c");
+const engine = new B.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, antialias: true });
+engine.setHardwareScalingLevel(1 / Math.min(2, Math.max(devicePixelRatio || 1, 1.25)));
+const scene = new B.Scene(engine);
+scene.clearColor = new B.Color4(0, 0, 0, 0);
+const camera = new B.ArcRotateCamera("cam", -Math.PI / 2, 1.25, 26, V.Zero(), scene);
+camera.attachControl(canvas, true);
+camera.wheelPrecision = 20; camera.lowerRadiusLimit = 3; camera.upperRadiusLimit = 80; camera.panningSensibility = 250; camera.minZ = 0.05;
+const hemi = new B.HemisphericLight("h", new V(0.2, 1, -0.5), scene); hemi.intensity = 0.85; hemi.groundColor = C3.FromHexString("#3a4b66");
+const sun = new B.DirectionalLight("sun", new V(0.4, -0.7, 1), scene); sun.intensity = 0.7;
+
+// ───────── 공용 도구 ─────────
+const mats = {};
+function M(hex, o = {}) {
+  const a = o.a ?? 1, e = o.e ?? 0.2, s = o.s ?? 0.3, k = [hex, a, e, s].join("|");
+  if (mats[k]) return mats[k];
+  const m = new B.StandardMaterial("m" + k, scene), c = C3.FromHexString(hex);
+  m.diffuseColor = c; m.emissiveColor = c.scale(e); m.specularColor = new C3(s, s, s); m.specularPower = 32;
+  if (a < 1) { m.alpha = a; m.backFaceCulling = false; }
+  return (mats[k] = m);
+}
+function memMat(hex, alpha = 0.42, fres = "#c45c86") {   // 반투명 막(가장자리가 진하게)
+  const k = "mem" + hex + alpha; if (mats[k]) return mats[k];
+  const m = new B.StandardMaterial(k, scene); m.diffuseColor = C3.FromHexString(hex); m.emissiveColor = C3.FromHexString(hex).scale(0.12);
+  m.specularColor = new C3(0.35, 0.35, 0.35); m.specularPower = 64; m.alpha = alpha; m.backFaceCulling = true;
+  const ef = new B.FresnelParameters(); ef.bias = 0.02; ef.power = 3.2; ef.leftColor = C3.FromHexString(fres); ef.rightColor = C3.Black(); m.emissiveFresnelParameters = ef;
+  const of = new B.FresnelParameters(); of.bias = 0.02; of.power = 2.8; of.leftColor = new C3(0.95, 0.95, 0.95); of.rightColor = new C3(0.1, 0.1, 0.1); m.opacityFresnelParameters = of;
+  return (mats[k] = m);
+}
+function own(name, hex, e = 0.2) { const m = new B.StandardMaterial(name, scene); m.diffuseColor = C3.FromHexString(hex); m.emissiveColor = C3.FromHexString(hex).scale(e); m.specularColor = new C3(0.3, 0.3, 0.3); m._base = C3.FromHexString(hex); m._e = e; return m; }
+function flash(m, k, hex) { const c = hex ? C3.FromHexString(hex) : m._base; m.emissiveColor.copyFrom(m._base.scale(m._e)).addInPlace(c.scale(k)); }
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const bump = (t, c, w) => Math.exp(-(((t - c) / w) ** 2));
+let seed = 3; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const rr = (a, b) => a + (b - a) * rnd();
+function randDir() { const z = rr(-1, 1), a = rr(0, 2 * Math.PI), r = Math.sqrt(1 - z * z); return new V(r * Math.cos(a), r * Math.sin(a), z); }
+const UPV = V.Up(), AX = V.Right(), XD = new V(1, 0, 0);
+function upTo(dir, q) { const d = dir.normalizeToNew(); if (V.Dot(UPV, d) < -0.9999) return B.Quaternion.RotationAxisToRef(AX, Math.PI, q); B.Quaternion.FromUnitVectorsToRef(UPV, d, q); return q; }
+const rgbOf = (h) => { const c = C3.FromHexString(h); return [c.r, c.g, c.b]; };
+const WHITE = (() => { const m = new B.StandardMaterial("wti", scene); m.diffuseColor = new C3(0.85, 0.85, 0.85); m.emissiveColor = new C3(0.16, 0.16, 0.16); m.specularColor = new C3(0.3, 0.3, 0.3); return m; })();
+const UNLIT = (() => { const m = new B.StandardMaterial("unlit", scene); m.disableLighting = true; m.emissiveColor = C3.White(); m.diffuseColor = C3.Black(); return m; })();
+class Dyn {   // 얇은 인스턴스 묶음(위치·색을 매 프레임 바꾼다)
+  constructor(mesh, n, hex, info, mat) {
+    this.m = mesh; this.n = n; this.mat = new Float32Array(16 * n); this.col = new Float32Array(4 * n);
+    const c = rgbOf(hex); for (let i = 0; i < n; i++) this.col.set([c[0], c[1], c[2], 1], i * 4);
+    mesh.material = mat || WHITE; mesh.alwaysSelectAsActiveMesh = true;
+    mesh.thinInstanceSetBuffer("matrix", this.mat, 16, false); mesh.thinInstanceSetBuffer("color", this.col, 4, false);
+    if (info) { mesh.metadata = { info }; mesh.thinInstanceEnablePicking = true; } else mesh.isPickable = false;
+    this.q = new B.Quaternion(); this.M = new B.Matrix(); this.sc = new V();
+  }
+  set(i, p, dir, sx, sy, sz) {
+    if (dir) upTo(dir, this.q); else this.q.set(0, 0, 0, 1);
+    this.sc.set(sx, sy ?? sx, sz ?? sx); B.Matrix.ComposeToRef(this.sc, this.q, p, this.M); this.M.copyToArray(this.mat, i * 16);
+  }
+  setCol(i, c) { this.col[i * 4] = c[0]; this.col[i * 4 + 1] = c[1]; this.col[i * 4 + 2] = c[2]; }
+  hide(i) { this.mat.fill(0, i * 16, i * 16 + 16); }
+  flush(col) { this.m.thinInstanceBufferUpdated("matrix"); if (col) this.m.thinInstanceBufferUpdated("color"); }
+}
+const sphereM = (seg = 8) => B.MeshBuilder.CreateSphere("ts", { diameter: 1, segments: seg }, scene);
+const cylM = (tess = 10) => B.MeshBuilder.CreateCylinder("tc", { height: 1, diameter: 1, tessellation: tess }, scene);
+function tube(path, rf, mat, info, tess = 14) {
+  const n = path.length;
+  const m = B.MeshBuilder.CreateTube("tb", { path, radiusFunction: (i) => rf(i / (n - 1)), tessellation: tess, cap: B.Mesh.CAP_ALL }, scene);
+  if (mat) m.material = mat; if (info) m.metadata = { info }; else m.isPickable = false; return m;
+}
+function lumpy(d, sv, amp = 0.1, stretch) {
+  const m = B.MeshBuilder.CreateSphere("lp", { diameter: d, segments: 40, updatable: true }, scene);
+  const p = m.getVerticesData(B.VertexBuffer.PositionKind), t = new V();
+  for (let i = 0; i < p.length; i += 3) {
+    t.set(p[i], p[i + 1], p[i + 2]); const n = t.normalizeToNew();
+    let k = 1 + amp * Math.sin(n.x * 4 + sv) * Math.sin(n.y * 5 + 2 * sv) * Math.sin(n.z * 3 + 0.7 * sv) + amp * 0.5 * Math.sin(n.x * 9 + n.z * 7 + sv);
+    if (stretch) k *= stretch(n);
+    p[i] = t.x * k; p[i + 1] = t.y * k; p[i + 2] = t.z * k;
+  }
+  m.updateVerticesData(B.VertexBuffer.PositionKind, p); const nr = []; B.VertexData.ComputeNormals(p, m.getIndices(), nr); m.updateVerticesData(B.VertexBuffer.NormalKind, nr);
+  return m;
+}
+function mono(K) {   // 단조 3차 보간(Fritsch–Carlson): 막전위 곡선
+  const n = K.length, xs = K.map((k) => k[0]), ys = K.map((k) => k[1]), d = [], m = [];
+  for (let i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
+  m[0] = d[0]; m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    if (d[i] === 0) { m[i] = m[i + 1] = 0; continue; }
+    const a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b;
+    if (s > 9) { const t = 3 / Math.sqrt(s); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; }
+  }
+  return (x) => {
+    if (x <= xs[0]) return ys[0]; if (x >= xs[n - 1]) return ys[n - 1];
+    let i = 0; while (x > xs[i + 1]) i++;
+    const h = xs[i + 1] - xs[i], t = (x - xs[i]) / h, t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h * m[i + 1];
+  };
+}
+const VSTOP = [[-80, [0.18, 0.3, 1]], [-70, [0.32, 0.45, 0.85]], [-55, [0.3, 0.85, 1]], [0, [1, 0.85, 0.3]], [30, [1, 0.35, 0.29]]];
+function vCol(v) {
+  if (v <= VSTOP[0][0]) return VSTOP[0][1]; if (v >= VSTOP[4][0]) return VSTOP[4][1];
+  for (let i = 0; i < 4; i++) { const [a, ca] = VSTOP[i], [b, cb] = VSTOP[i + 1]; if (v <= b) { const t = (v - a) / (b - a); return [lerp(ca[0], cb[0], t), lerp(ca[1], cb[1], t), lerp(ca[2], cb[2], t)]; } }
+  return VSTOP[4][1];
+}
+const mv = (v) => (v < 0 ? "−" : v > 0 ? "+" : "") + Math.abs(Math.round(v)) + " mV";
+// 이름표
+const tagLayer = $("tags"); let tags = [], showTags = true;
+function tag(html, pos, cls = "") { const el = document.createElement("div"); el.className = "tag " + cls; el.innerHTML = html; tagLayer.appendChild(el); const t = { el, pos }; tags.push(t); return t; }
+function clearTags() { tags.forEach((t) => t.el.remove()); tags = []; }
+const win = (a, b, f) => () => (TL.t >= a && TL.t < b ? f() : null);
+function placeTags() {
+  const w = canvas.clientWidth, h = canvas.clientHeight, tm = scene.getTransformMatrix(), vp = camera.viewport.toGlobal(w, h);
+  for (const t of tags) {
+    const p = showTags ? (typeof t.pos === "function" ? t.pos() : t.pos) : null;
+    if (!p) { t.el.style.display = "none"; continue; }
+    const s = V.Project(p, B.Matrix.IdentityReadOnly, tm, vp);
+    if (s.z < 0 || s.z > 1) { t.el.style.display = "none"; continue; }
+    t.el.style.display = ""; t.el.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) translate(-50%, -50%)`;
+  }
+}
+let camTw = null;
+function camTo(target, radius, alpha, beta, ms = 900) { camTw = { t: 0, d: ms / 1000, f: { tg: camera.target.clone(), r: camera.radius, a: camera.alpha, b: camera.beta }, to: { tg: target.clone(), r: radius, a: alpha ?? camera.alpha, b: beta ?? camera.beta } }; }
+function stepCam(dt) {
+  if (!camTw) return; camTw.t += dt; const k = smooth(0, 1, camTw.t / camTw.d), f = camTw.f, o = camTw.to;
+  camera.target = V.Lerp(f.tg, o.tg, k); camera.radius = lerp(f.r, o.r, k); camera.alpha = lerp(f.a, o.a, k); camera.beta = lerp(f.b, o.b, k);
+  if (camTw.t >= camTw.d) camTw = null;
+}
+function setCam(c) { camTw = null; camera.target = c[0].clone(); camera.radius = c[1]; camera.alpha = c[2]; camera.beta = c[3]; }
+let glow = null;
+function glowMesh(m) { if (glow) glow.addIncludedOnlyMesh(m); return m; }
+// 막 바깥·안의 전하 표시(+, −)
+const signMats = {};
+function signMat(ch, col) {
+  if (signMats[ch]) return signMats[ch];
+  const dt = new B.DynamicTexture("sg" + ch, { width: 128, height: 128 }, scene, true), g = dt.getContext();
+  g.clearRect(0, 0, 128, 128); g.fillStyle = col; g.font = "bold 120px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(ch, 64, 70);
+  dt.hasAlpha = true; dt.update();
+  const m = new B.StandardMaterial("sm" + ch, scene); m.diffuseTexture = dt; m.useAlphaFromDiffuseTexture = true; m.emissiveColor = C3.White(); m.disableLighting = true; m.backFaceCulling = false;
+  return (signMats[ch] = m);
+}
+function memOwn(name, hex, fres, alpha) {   // 깜박일 수 있는(flash) 반투명 막
+  const m = own(name, hex, 0.12); m.alpha = alpha; m.specularPower = 64; m.backFaceCulling = true;
+  const ef = new B.FresnelParameters(); ef.bias = 0.02; ef.power = 3; ef.leftColor = C3.FromHexString(fres); ef.rightColor = C3.Black(); m.emissiveFresnelParameters = ef;
+  const of = new B.FresnelParameters(); of.bias = 0.05; of.power = 2.6; of.leftColor = new C3(0.95, 0.95, 0.95); of.rightColor = new C3(0.12, 0.12, 0.12); m.opacityFresnelParameters = of;
+  return m;
+}
+
